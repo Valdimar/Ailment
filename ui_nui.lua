@@ -274,15 +274,26 @@ end
 -- What the game is doing that the window should stay out of (2.7): a cutscene or an NPC
 -- conversation (status 4), a game menu open (main menu, items, equipment, trades, shops...),
 -- or zoning (no player yet). The text box uses it too.
+-- 2.8: the game reports a menu as open while you fight (Valdimar's Locus Dire Bat, 2.7 hid the
+-- window for the whole fight), so the menu check is skipped while engaged (status 1).
+-- Returns the reason as a second value, for //ail ui.
 function U.game_hidden()
     local p = windower.ffxi.get_player()
-    if not p then return true end
-    if s.nui.hide_in_cutscene and p.status == 4 then return true end
-    if s.nui.hide_in_menus then
+    if not p then return true, 'zoning' end
+    if s.nui.hide_in_cutscene and p.status == 4 then return true, 'cutscene or NPC conversation' end
+    if s.nui.hide_in_menus and p.status ~= 1 then
         local info = windower.ffxi.get_info()
-        if info and info.menu_open then return true end
+        if info and info.menu_open then return true, 'a game menu is open' end
     end
     return false
+end
+
+function U.hidden_line()
+    local p = windower.ffxi.get_player() or {}
+    local info = windower.ffxi.get_info() or {}
+    local h, why = U.game_hidden()
+    return fmt('Player status %s, game says menu open: %s. %s', tostring(p.status),
+        tostring(info.menu_open), h and ('Hidden now: ' .. why .. '.') or 'Not hidden by the game.')
 end
 
 local function hidden()

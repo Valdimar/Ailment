@@ -31,7 +31,7 @@ Valdimar @ Phoenix (see README.md). The licence above is Debuffed's and still ap
 
 _addon.name = 'Ailment'
 _addon.author = 'Valdimar (Phoenix), from Debuffed by Xathe (Asura)'
-_addon.version = '2.7'
+_addon.version = '2.8'
 _addon.commands = {'ail','ailment'}
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -1225,7 +1225,7 @@ local function help()
         {'lock | unlock', 'Stop or allow dragging the window'},
         {'dock [<window> [top|bottom|left|right] | off | snap [on|off] | gap <n>]', 'Dock to another nui window (needs Nexus 1.1), or drag it there'},
         {'cutscene [on|off]', 'Hide in cutscenes and NPC conversations (on)'},
-        {'menus [on|off]', 'Hide while a game menu is open (on)'},
+        {'menus [on|off]', 'Hide while a game menu is open, out of combat (on)'},
         {'always [on|off]', 'Keep the window up all the time, blank when there\'s nothing to show'},
         {'bars | empty [on|off]', 'Time gauges / show "No debuffs"'},
         {'size <50-300> | width <px> | scale ui|one|<n> | crisp [on|off]', 'Window size'},
@@ -1534,6 +1534,7 @@ windower.register_event('addon command', function(command1, command2, ...)
             log('Drawing with ' .. (command2 == 'nui' and 'the game window (nui).' or 'the text box.'))
         else
             log('Drawing: ' .. (mode_now or '?') .. '. ' .. ui.status_line())
+            log(ui.hidden_line())
             return
         end
     elseif command1 == nil or command1 == 'help' then
