@@ -31,7 +31,7 @@ Valdimar @ Phoenix (see README.md). The licence above is Debuffed's and still ap
 
 _addon.name = 'Ailment'
 _addon.author = 'Valdimar (Phoenix), from Debuffed by Xathe (Asura)'
-_addon.version = '2.6'
+_addon.version = '2.7'
 _addon.commands = {'ail','ailment'}
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -100,7 +100,8 @@ defaults.nui.always = false     -- keep the window up with no target too (a blan
 defaults.nui.dock = {to = '', side = 'bottom', off = 0, rect = 1}
 defaults.nui.dock_snap = true
 defaults.nui.dock_gap = 0
-defaults.nui.hide_in_cutscene = true
+defaults.nui.hide_in_cutscene = true   -- hide in cutscenes and NPC conversations
+defaults.nui.hide_in_menus = true      -- hide while a game menu is open (2.7)
 defaults.nui.mouse = 'window'   -- window | ui: which pixels Windower's mouse event reports
 defaults.nui.pos = {x = -1, y = -1}   -- UI pixels; -1 = where the text box is
 
@@ -1015,11 +1016,14 @@ local function update_text(model)
     box.current_string = 'Ailment [' .. model.title .. ']\n\n' .. table.concat(lines, '\n')
 end
 
+local text_away = false   -- the text box hidden for a cutscene or menu
+
 local function set_mode(m)
     if m == mode_now then return end
     mode_now = m
     if m == 'text' then
         ui.clear()
+        text_away = false
         box:show()
     else
         box.current_string = ''
@@ -1041,7 +1045,13 @@ function update_box()
     if mode_now == 'nui' then
         ui.draw(model)
     else
-        update_text(model)
+        -- the text box hides in cutscenes and menus too (2.7)
+        local away = ui.game_hidden()
+        if away ~= text_away then
+            text_away = away
+            if away then box:hide() else box:show() end
+        end
+        if not away then update_text(model) end
     end
 end
 
@@ -1214,6 +1224,8 @@ local function help()
         {'show [off] | toggle', 'Turn the window on (or off), or flip it'},
         {'lock | unlock', 'Stop or allow dragging the window'},
         {'dock [<window> [top|bottom|left|right] | off | snap [on|off] | gap <n>]', 'Dock to another nui window (needs Nexus 1.1), or drag it there'},
+        {'cutscene [on|off]', 'Hide in cutscenes and NPC conversations (on)'},
+        {'menus [on|off]', 'Hide while a game menu is open (on)'},
         {'always [on|off]', 'Keep the window up all the time, blank when there\'s nothing to show'},
         {'bars | empty [on|off]', 'Time gauges / show "No debuffs"'},
         {'size <50-300> | width <px> | scale ui|one|<n> | crisp [on|off]', 'Window size'},
@@ -1476,6 +1488,16 @@ windower.register_event('addon command', function(command1, command2, ...)
             log('Snap when dragged near: ' .. (n.dock_snap and 'on' or 'off') .. ', gap ' .. tostring(n.dock_gap) .. '.')
             return
         end
+    elseif command1 == 'cutscene' or command1 == 'cutscenes' then
+        settings.nui.hide_in_cutscene = on_off(command2, settings.nui.hide_in_cutscene)
+        log(settings.nui.hide_in_cutscene and 'Hides in cutscenes and NPC conversations.'
+            or 'Stays up in cutscenes and NPC conversations.')
+        settings:save()
+    elseif command1 == 'menu' or command1 == 'menus' then
+        settings.nui.hide_in_menus = on_off(command2, settings.nui.hide_in_menus)
+        log(settings.nui.hide_in_menus and 'Hides while a game menu is open.'
+            or 'Stays up while game menus are open.')
+        settings:save()
     elseif command1 == 'always' then
         n.always = on_off(command2, n.always)
         log(n.always and 'The window stays up all the time (blank with no target or no debuffs).'

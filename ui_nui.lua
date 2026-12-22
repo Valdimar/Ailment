@@ -271,13 +271,23 @@ function U.tick(t)
     end
 end
 
-local function hidden()
-    if not s.nui.visible then return true end
-    if s.nui.hide_in_cutscene then
-        local p = windower.ffxi.get_player()
-        if p and p.status == 4 then return true end
+-- What the game is doing that the window should stay out of (2.7): a cutscene or an NPC
+-- conversation (status 4), a game menu open (main menu, items, equipment, trades, shops...),
+-- or zoning (no player yet). The text box uses it too.
+function U.game_hidden()
+    local p = windower.ffxi.get_player()
+    if not p then return true end
+    if s.nui.hide_in_cutscene and p.status == 4 then return true end
+    if s.nui.hide_in_menus then
+        local info = windower.ffxi.get_info()
+        if info and info.menu_open then return true end
     end
     return false
+end
+
+local function hidden()
+    if not s.nui.visible then return true end
+    return U.game_hidden()
 end
 
 local function remove()
