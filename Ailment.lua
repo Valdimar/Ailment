@@ -31,7 +31,7 @@ Valdimar @ Phoenix (see README.md). The licence above is Debuffed's and still ap
 
 _addon.name = 'Ailment'
 _addon.author = 'Valdimar (Phoenix), from Debuffed by Xathe (Asura)'
-_addon.version = '2.8'
+_addon.version = '2.9'
 _addon.commands = {'ail','ailment'}
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -102,6 +102,7 @@ defaults.nui.dock_snap = true
 defaults.nui.dock_gap = 0
 defaults.nui.hide_in_cutscene = true   -- hide in cutscenes and NPC conversations
 defaults.nui.hide_in_menus = true      -- hide while a game menu is open (2.7)
+defaults.nui.hide_in_mog_house = true  -- hide in the Mog House: no mobs there (2.9)
 defaults.nui.mouse = 'window'   -- window | ui: which pixels Windower's mouse event reports
 defaults.nui.pos = {x = -1, y = -1}   -- UI pixels; -1 = where the text box is
 
@@ -923,12 +924,14 @@ end
 function set_test(on)
     if on then
         test_until = now() + TEST_LENGTH
+        ui.testing = true
         ailing[TEST_ID] = nil
         log('Test window on: a fake mob with sample debuffs. //ail test again to stop '
             .. '(it stops by itself after 10 minutes).')
         if not settings.nui.visible then log('The window is turned off: //ail show to see it.') end
     else
         test_until = nil
+        ui.testing = false
         ailing[TEST_ID] = nil
         log('Test window off.')
     end
@@ -1130,8 +1133,15 @@ windower.register_event('ipc message', function(msg)
     end
 end)
 
+-- Zoning (2.9): the game's zone-out request; the server's answer is 0x00B below
+windower.register_event('outgoing chunk', function(id)
+    if id == 0x00D then ui.zone_out() end
+end)
+
 windower.register_event('incoming chunk', function(id, data)
-    if id == 0x076 then
+    if id == 0x00B then
+        ui.zone_out()
+    elseif id == 0x076 then
         parse_party_buffs(data)
     elseif id == 0x028 then
         local act = windower.packets.parse_action(data)
@@ -1225,6 +1235,7 @@ local function help()
         {'lock | unlock', 'Stop or allow dragging the window'},
         {'dock [<window> [top|bottom|left|right] | off | snap [on|off] | gap <n>]', 'Dock to another nui window (needs Nexus 1.1), or drag it there'},
         {'cutscene [on|off]', 'Hide in cutscenes and NPC conversations (on)'},
+        {'moghouse [on|off]', 'Hide in the Mog House (on)'},
         {'menus [on|off]', 'Hide while a game menu is open, out of combat (on)'},
         {'always [on|off]', 'Keep the window up all the time, blank when there\'s nothing to show'},
         {'bars | empty [on|off]', 'Time gauges / show "No debuffs"'},
@@ -1492,6 +1503,10 @@ windower.register_event('addon command', function(command1, command2, ...)
         settings.nui.hide_in_cutscene = on_off(command2, settings.nui.hide_in_cutscene)
         log(settings.nui.hide_in_cutscene and 'Hides in cutscenes and NPC conversations.'
             or 'Stays up in cutscenes and NPC conversations.')
+        settings:save()
+    elseif command1 == 'moghouse' or command1 == 'mh' then
+        settings.nui.hide_in_mog_house = on_off(command2, settings.nui.hide_in_mog_house)
+        log(settings.nui.hide_in_mog_house and 'Hides in the Mog House.' or 'Stays up in the Mog House.')
         settings:save()
     elseif command1 == 'menu' or command1 == 'menus' then
         settings.nui.hide_in_menus = on_off(command2, settings.nui.hide_in_menus)

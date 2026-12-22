@@ -277,9 +277,35 @@ end
 -- 2.8: the game reports a menu as open while you fight (Valdimar's Locus Dire Bat, 2.7 hid the
 -- window for the whole fight), so the menu check is skipped while engaged (status 1).
 -- Returns the reason as a second value, for //ail ui.
+-- Zoning (2.9): Windower still hands out the old player while the next zone loads, so the
+-- window stayed up zoning into the Mog House. Zoning starts at the game's zone-out request
+-- (outgoing 0x00D) or the server's answer (incoming 0x00B) and ends once your character is
+-- in the new zone (a minute at most, in case a packet is missed).
+local zoning_since
+
+function U.zone_out()
+    zoning_since = os.clock()
+end
+
+U.testing = false      -- set by Ailment.lua while //ail test runs: shows in the Mog House too
+
+local function zoning()
+    if not zoning_since then return false end
+    local me = windower.ffxi.get_mob_by_target and windower.ffxi.get_mob_by_target('me')
+    if (me and os.clock() - zoning_since > 3) or os.clock() - zoning_since > 60 then
+        zoning_since = nil
+        return false
+    end
+    return true
+end
+
 function U.game_hidden()
     local p = windower.ffxi.get_player()
-    if not p then return true, 'zoning' end
+    if not p or zoning() then return true, 'zoning' end
+    if s.nui.hide_in_mog_house and not U.testing then
+        local info = windower.ffxi.get_info()
+        if info and info.mog_house then return true, 'in the Mog House' end
+    end
     if s.nui.hide_in_cutscene and p.status == 4 then return true, 'cutscene or NPC conversation' end
     if s.nui.hide_in_menus and p.status ~= 1 then
         local info = windower.ffxi.get_info()

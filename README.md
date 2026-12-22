@@ -6,7 +6,7 @@ window style, the text is in the game's fonts, and each timer has an HP/MP-style
 bugs found in Debuffed 1.0.0.4 are fixed (list below). Besides spells, it also tracks the debuffs
 from job abilities, steps and weapon skills (Angon, Box Step, Armor Break and so on).
 
-**Author:** Valdimar @ Phoenix, from Debuffed by Xathe (Asura)  **Version:** 2.8 (test version)
+**Author:** Valdimar @ Phoenix, from Debuffed by Xathe (Asura)  **Version:** 2.9 (test version)
 **Commands:** `//ail`, `//ailment`  **GitHub:** [github.com/Valdimar/Ailment](https://github.com/Valdimar/Ailment)
 
 > Status: untested in game. The window was checked against nui's command format and run
@@ -90,8 +90,8 @@ stops by itself after 10 minutes.
 character. `//ail lock` stops it being dragged. Clicks on the window don't reach the game. It hides
 during cutscenes and NPC conversations (`//ail cutscene off` keeps it up), while a game menu is open
 out of combat (main menu, items, equipment, trades, shops; `//ail menus off` keeps it up; the game
-reports a menu as open while you fight, so it isn't checked while engaged) and while zoning, the
-text box too, and it follows the game's UI scale (twice as big on a 4K screen with a 1920 UI)
+reports a menu as open while you fight, so it isn't checked while engaged), while zoning, and in
+the Mog House (`//ail moghouse off` keeps it up; `//ail test` shows there anyway), the text box too, and it follows the game's UI scale (twice as big on a 4K screen with a 1920 UI)
 times `size` percent. With `crisp` on (the default) the scale snaps to whole screen pixels, so the
 game's pixel font stays sharp. The first time, it opens where the Debuffed text box was.
 
@@ -360,6 +360,7 @@ PREMAforge) can run at the same time.
 | `dock [<window> [top\|bottom\|left\|right]]` / `dock off` | Dock to another nui window (or drag it there) / undock; alone: how it's docked and what it can dock to (needs Nexus 1.1) |
 | `dock snap [on\|off]` / `dock gap <n>` | Snap when dragged near another window (on) / space between the frames (0) |
 | `cutscene [on\|off]` | Hide in cutscenes and NPC conversations (on) |
+| `moghouse [on\|off]` | Hide in the Mog House (on) |
 | `menus [on\|off]` | Hide while a game menu is open, out of combat (on) |
 | `always [on\|off]` | Keep the window up all the time, blank when there's nothing to show (off) |
 | `bars [on\|off]` | The time gauges |
@@ -389,7 +390,7 @@ dragging grabs the window in the wrong place, try `//ail mouse ui`.
 `data/settings.xml` keeps all of Debuffed's settings and adds `sort`, `target`, `abilities`,
 `weaponskills`, `learn`, `learn_others`, `share`, `immune`, `flash`, `overtime`, `stunguess`, and a `<nui>` block:
 `ui`, `visible`, `always`, `dock`, `dock_snap`, `dock_gap`, `locked`, `scale`, `size`, `crisp`, `width`, `spacing`, `bars`, `empty`,
-`hide_in_cutscene`, `hide_in_menus`, `mouse` and `pos` (`-1` means "where the text box is").
+`hide_in_cutscene`, `hide_in_menus`, `hide_in_mog_house`, `mouse` and `pos` (`-1` means "where the text box is").
 
 ## Fixed from Debuffed 1.0.0.4
 
@@ -434,6 +435,9 @@ dragging grabs the window in the wrong place, try `//ail mouse ui`.
 
 ## Version history
 
+- **2.9** - Fix: the window stayed up while zoning (into the Mog House, for one): Windower keeps the old player
+  while the next zone loads. Zoning now starts at the zone-out packets and ends once your character is in the new
+  zone. Also hides in the Mog House (`//ail moghouse`), since there's nothing to track there.
 - **2.8** - Fix: 2.7 hid the window for the whole fight, because the game reports a menu as open while you're
   engaged. The menu check is skipped while engaged. `//ail ui` now says whether the game is hiding the window
   and why (zoning, cutscene, menu), with the player status and the game's menu flag.
