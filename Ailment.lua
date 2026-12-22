@@ -31,7 +31,7 @@ Valdimar @ Phoenix (see README.md). The licence above is Debuffed's and still ap
 
 _addon.name = 'Ailment'
 _addon.author = 'Valdimar (Phoenix), from Debuffed by Xathe (Asura)'
-_addon.version = '2.5'
+_addon.version = '2.6'
 _addon.commands = {'ail','ailment'}
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -170,6 +170,8 @@ local STATUS_ALIAS = {[266] = 136, [267] = 137, [268] = 138, [269] = 139, [270] 
 -- sleep, petrification, terror, lullaby. A slept mob that swings is awake.
 local ACTS_ENDS = {2, 7, 10, 28, 193}     -- 10: stun (a stunned mob can't act either)
 local ACT_CATS = {[1] = true, [7] = true, [8] = true, [11] = true}
+local INTERRUPTED = 28787     -- cat 7 / 8 param when a TP move or spell is interrupted
+local STUN_GRACE = 1         -- seconds a fresh stun row ignores the mob's actions
 
 -- 5. Mob moves that erase their own debuffs (all of them), from Debuffing (Nsane). A move with
 -- message 159 ("<target>'s <status> effect disappears!") removes just that status.
@@ -687,8 +689,15 @@ function inc_action(act)
     end
 
     -- 4. A mob that acts isn't asleep, petrified or terrorized any more
-    if ACT_CATS[cat] and ailing[act.actor_id] then
-        for _, st in ipairs(ACTS_ENDS) do ailing[act.actor_id][st] = nil end
+    -- An interrupted TP move or spell (param 28787) isn't the mob acting: a stun interrupts
+    -- whatever the mob was readying, so that packet comes right after the stun lands (2.6).
+    -- A stun row also gets a second's grace for an action already on its way.
+    if ACT_CATS[cat] and ailing[act.actor_id] and act.param ~= INTERRUPTED then
+        local rows, t = ailing[act.actor_id], now()
+        for _, st in ipairs(ACTS_ENDS) do
+            local e = rows[st]
+            if e and not (st == 10 and e.cast and t - e.cast < STUN_GRACE) then rows[st] = nil end
+        end
     end
 
     -- 5. Mob moves that erase debuffs

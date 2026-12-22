@@ -190,13 +190,48 @@ end
 
 local pending
 
+-- The acting mob's own rows: a mob that acts loses its sleep / stun rows, and that removal is
+-- logged even when the action itself isn't (2.6).
+local actor_snap
+
 function D.before(act)
+    actor_snap = nil
+    if ailing[act.actor_id] then
+        actor_snap = {}
+        for k, e in pairs(ailing[act.actor_id]) do actor_snap[k] = e end
+    end
     pending = interesting(act) and act or nil
     if not pending then return end
     for _, tg in ipairs(act.targets or {}) do take(tg.id) end
 end
 
+local function actor_removed(act)
+    local snap = actor_snap
+    actor_snap = nil
+    if not snap then return end
+    local now_t, gone = ailing[act.actor_id] or {}, {}
+    for k, e in pairs(snap) do
+        if not now_t[k] then gone[#gone + 1] = 'removed ' .. entry_name(e) end
+    end
+    for _, tg in ipairs(act.targets or {}) do
+        if tg.id == act.actor_id then return end     -- already in that target's own line
+    end
+    if #gone == 0 then return end
+    local a = act.targets and act.targets[1] and act.targets[1].actions and act.targets[1].actions[1] or {}
+    local c, what = act.category
+    if c == 1 then what = 'melee attack'
+    elseif c == 7 then
+        local r = res.monster_abilities and res.monster_abilities[a.param] or res.weapon_skills[a.param]
+        what = 'readies ' .. (rname(r) or ('#' .. tostring(a.param)))
+    elseif c == 8 then what = 'starts casting ' .. (rname(res.spells[a.param]) or ('#' .. tostring(a.param)))
+    else what = action_name(act, a.message) end
+    out(string.format('[%s] %s acts: %s (param %s) | %s (a mob that acts isn\'t asleep or stunned)',
+        CAT[c] or ('cat ' .. c), mob_name(act.actor_id), what, tostring(act.param),
+        table.concat(gone, ', ')))
+end
+
 function D.after(act)
+    actor_removed(act)
     if pending ~= act then return end
     pending = nil
     local head = string.format('[%s] %s: %s', CAT[act.category] or ('cat ' .. act.category),

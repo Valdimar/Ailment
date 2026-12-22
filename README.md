@@ -6,7 +6,7 @@ window style, the text is in the game's fonts, and each timer has an HP/MP-style
 bugs found in Debuffed 1.0.0.4 are fixed (list below). Besides spells, it also tracks the debuffs
 from job abilities, steps and weapon skills (Angon, Box Step, Armor Break and so on).
 
-**Author:** Valdimar @ Phoenix, from Debuffed by Xathe (Asura)  **Version:** 2.5 (test version)
+**Author:** Valdimar @ Phoenix, from Debuffed by Xathe (Asura)  **Version:** 2.6 (test version)
 **Commands:** `//ail`, `//ailment`  **GitHub:** [github.com/Valdimar/Ailment](https://github.com/Valdimar/Ailment)
 
 > Status: untested in game. The window was checked against nui's command format and run
@@ -163,7 +163,9 @@ Nexus's README.
   when the stun ends (11-13 s after Leg Sweep in a Sortie log). So a hit shows a **`Leg Sweep (stun?)`**
   row with a 10 s timer (BG Wiki: up to 10 s unresisted), and:
   - if the mob acts (swings, casts, uses a TP move), it wasn't stunned or the stun is over: the row
-    goes at once;
+    goes. A TP move or spell the stun **interrupted** doesn't count (the game sends that right after
+    the stun lands), and an action in the first second after the hit doesn't either (it was already
+    on its way);
   - when "no longer stunned" arrives, the row goes and its real time is learned under the caster
     (`Leg Sweep stun`), so the next one's timer is right;
   - if the game does name the stun, the `?` goes.
@@ -228,6 +230,9 @@ with the date, the time it started and your zone (`ailment_2026-12-16_20-05-41_O
 - When debug stops, chat gets a **summary of what landed but wasn't tracked** this session (the
   game named the status on a mob, but Ailment had no row for it), with counts, plus your own
   weapon skills that aren't on the list. That's the list to send back.
+- When a mob's own action takes a row off (a swing ends Sleep, a TP move ends a `(stun?)` row),
+  that's logged too, as `[melee] Apex Bat acts: melee attack | removed Leg Sweep (stun?)`, even in
+  plain `//ail debug`.
 - `//ail debug` again (or `//ail debug off`) stops it. It's off whenever the addon loads.
 
 Send the log lines for whatever didn't show, and the missing ability, weapon skill or message can
@@ -424,6 +429,10 @@ dragging grabs the window in the wrong place, try `//ail mouse ui`.
 
 ## Version history
 
+- **2.6** - Fix (Dynamis log): `Leg Sweep (stun?)` rows vanished while the mob was still stunned. A stun interrupts
+  the TP move or spell the mob was readying, and the game's "interrupted" packet was taken as the mob acting. It
+  no longer is, and a fresh stun row ignores the mob for its first second. Debug now logs when a mob's action
+  removes a row.
 - **2.5** - On GitHub ([Valdimar/Ailment](https://github.com/Valdimar/Ailment)), with the addon's files at the top of
   the repo. An update check says in chat on login whether a newer version is out. No change to tracking.
 - **2.4** - Corsair shots, after a look at Nsane's Debuffing and BG Wiki: Light / Dark Shot don't raise Dia / Bio
