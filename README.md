@@ -303,7 +303,8 @@ changes, and when you zone, log out or unload). It's safe to delete.
    folder called `Ailment-main`: rename it to `Ailment`. It's a separate addon from Debuffed, so
    unload Debuffed (`//lua u debuffed`, and take it out of your `init.txt` or autoload) so the two
    don't both run.
-2. **Build the DLL** (see below). It goes in `libs/_ailment.dll`.
+2. The DLL comes with it: `libs/_ailment.dll`, ready to use. Building it yourself is optional (see
+   below).
 3. In game: `//lua load ailment`.
 
 The first time it loads, Ailment copies `addons/Debuffed/data/settings.xml` into its own `data/`
@@ -319,6 +320,9 @@ your `data/` folder (settings, learned durations, debug logs).
 
 ## Building the DLL
 
+Optional: the repo and the zip ship `libs/_ailment.dll` already built (from this `plugin/` source,
+by Valdimar). Build it only if you'd rather make your own.
+
 nui is a C++ library compiled into this addon's own DLL. The source is in `plugin/`:
 `AilmentModule.cpp` plus `plugin/nui/`, an unchanged copy of nui **1.3.1** (your other nui addons
 use 1.2.10; they share one hook either way). You need MinGW-w64 for **32-bit** Windows, because
@@ -330,7 +334,7 @@ the game is 32-bit.
 3. Double-click `plugin/build.bat` (it expects MSYS2 in `C:\msys64`; set `MSYS2_ROOT` otherwise),
    or in MSYS2 MINGW32 run `sh /c/path/to/Windower4/addons/Ailment/plugin/build.sh`.
 
-It prints `built libs/_ailment.dll` (about 1.4 MB). Other nui addons (GearLens, Attainment,
+It prints `built libs/_ailment.dll` (about 730 KB). Other nui addons (GearLens, Attainment,
 PREMAforge) can run at the same time.
 
 ## Commands
@@ -431,6 +435,7 @@ dragging grabs the window in the wrong place, try `//ail mouse ui`.
 | `memory.lua` | Learned durations (per caster) and immunities, saved in `data/memory.lua` and merged with your other characters' saves |
 | `ui_nui.lua` | The nui window: layout, drag, scale, hiding, falling back to the text box |
 | `layer.lua` | nui's command builder (from nui's `example/`, with rounding that works in any Lua version) |
+| `libs/_ailment.dll` | The nui DLL, built (32-bit) |
 | `plugin/` | The DLL source (`AilmentModule.cpp`, `exports.def`, `nui/`) and build scripts |
 
 ## Version history
