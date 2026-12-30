@@ -31,7 +31,7 @@ Valdimar @ Phoenix (see README.md). The licence above is Debuffed's and still ap
 
 _addon.name = 'Ailment'
 _addon.author = 'Valdimar (Phoenix), from Debuffed by Xathe (Asura)'
-_addon.version = '2.9'
+_addon.version = '2.10'
 _addon.commands = {'ail','ailment'}
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -69,6 +69,7 @@ defaults.learn = true           -- learn debuffs' real durations from "wears off
 defaults.learn_others = true    -- ...for other people's debuffs too, under each caster's name
 defaults.share = true           -- share times with your other characters on this PC
 defaults.immune = true          -- show spells the target's kind is immune to
+defaults.resists = true         -- show resisted debuff spells with a count (2.10)
 defaults.flash = 5              -- flash a debuff in its last N seconds (0: off)
 defaults.stunguess = true       -- a stunning weapon skill's hit shows "(stun?)" until the mob acts
 defaults.overtime = true        -- after a timer runs out, count up (+0:12) until "wears off"
@@ -202,6 +203,8 @@ local WEAR_MSG = S{64, 204, 206, 350, 531}
 -- "completely resists the spell": the mob is immune. A plain resist (85, 284) or an
 -- Immunobreak (653, 654) isn't immunity.
 local IMMUNE_MSG = S{655, 656}
+-- 2.10: resisted debuff spells are counted per mob, shown greyed as "Jettatura (2)" until one lands
+local RESIST_MSG = S{85, 284, 653, 654}
 local SABOTEUR = 454
 
 -- Corsair Quick Draw boosts the debuffs of its element that are already on the mob (BG Wiki):
@@ -486,7 +489,7 @@ local function put(target, effect, entry)
     if entry.duration and entry.duration <= 0 then entry.duration = nil end
     ailing[target][effect] = entry
 
-    if entry.actor == player_id and entry.kind ~= 'step' then
+    if entry.actor == player_id and entry.kind ~= 'step' and entry.kind ~= 'resist' then
         -- tell your other characters how long it will last
         share_send('apply', target, effect, entry.duration and math.floor(entry.duration + 0.5) or '-',
             player_name or '?')
@@ -524,6 +527,7 @@ function apply_debuff(target, effect, spell, actor, base)
     local d, learned = duration_for(sp.name, base, caster, sab)
     put(target, effect, {kind = 'spell', id = spell, duration = d, learned = learned, actor = actor,
         caster = caster, learn = sp.name, base = base, sab = sab})
+    if ailing[target] then ailing[target]['resist:' .. sp.name] = nil end   -- it landed (2.10)
     local mob = mob_name(target)
     if memory.set_immune(mob, sp.name, false) then   -- it landed, so not immune
         share_send('immune', mob, sp.name, 0)
@@ -542,6 +546,15 @@ function handle_shot(target, shot)
     end
 end
 
+-- A resisted debuff spell: one greyed row per spell on that mob, with the count (2.10)
+function note_resist(target, name, actor)
+    local key = 'resist:' .. name
+    local old = ailing[target] and ailing[target][key]
+    local n = (old and old.count or 0) + 1
+    put(target, key, {kind = 'resist', name = name, label = fmt('%s (%d)', name, n), count = n,
+        actor = actor, caster = caster_name(actor)})
+end
+
 local function apply_step(target, step, level, actor)
     local key = step.base
     local old = ailing[target] and ailing[target][key]
@@ -551,7 +564,10 @@ local function apply_step(target, step, level, actor)
     local first, add, cap = STEP_FIRST, STEP_ADD, STEP_MAX
     local p = actor == player_id and windower.ffxi.get_player()
     if p and p.main_job == 'DNC' then first, add, cap = 80, 50, 140 end
-    local d = left > 0 and math.min(left + add, cap) or first
+    -- A step first seen at level 2+ (Ailment loaded mid-fight, or the earlier steps were out of
+    -- range) gets the time that many steps make, not a first step's (2.10, Dynamis log: a
+    -- Box Step lv.5 showed 1:00).
+    local d = left > 0 and math.min(left + add, cap) or math.min(first + add * ((level or 1) - 1), cap)
     put(target, key, {kind = 'step', name = step.name, label = fmt('%s lv.%d', step.name, level or 1),
         duration = d, actor = actor, cast = t})
 end
@@ -681,6 +697,8 @@ function inc_action(act)
                     -- Magic's table aside) it has no timer until a "wears off" teaches one.
                     local key = row_key(a.param)
                     apply_debuff(t.id, key, spell.id, act.actor_id, (blu and blu[1] == a.param) and blu[2] or false)
+                elseif RESIST_MSG:contains(a.message) and (spell.status or blu) and is_monster(t.id) then
+                    note_resist(t.id, spell.name, act.actor_id)
                 elseif IMMUNE_MSG:contains(a.message) then
                     local mob = mob_name(t.id)
                     if memory.set_immune(mob, spell.name, true) then share_send('immune', mob, spell.name, 1) end
@@ -895,6 +913,7 @@ local TEST_ROWS = {
     {'ws', 'Armor Break', 180, true, 150},
     {'spell', 58, 120, false, 112},               -- Paralyze, about to wear off
     {'spell', 59, nil, true, 0},                  -- Silence: no known duration
+    {'resist', 'Gravity II', nil, true, 0, 2},    -- resisted twice
 }
 
 local function fill_test(t)
@@ -906,7 +925,9 @@ local function fill_test(t)
             e.id = r[2]
         else
             e.name = r[2]
-            if r[6] then e.label = fmt('%s lv.%d', r[2], r[6]) end
+            if r[1] == 'resist' then
+                e.count, e.label = r[6], fmt('%s (%d)', r[2], r[6])
+            elseif r[6] then e.label = fmt('%s lv.%d', r[2], r[6]) end
         end
         ailing[TEST_ID]['test' .. i] = e
     end
@@ -952,9 +973,15 @@ function build_model()
 
     local rows = {}
     local active = {}
+    local resisted = {}
     local flash = tonumber(settings.flash) or 0
     local blink = math.floor(t * 4) % 2 == 0      -- on/off four times a second
     for effect, e in pairs(ailing[target.id] or {}) do
+      if e.kind == 'resist' then
+        if settings.resists and passes(e.name) then
+            resisted[#resisted + 1] = {name = e.label, tag = 'resisted', seq = e.seq, sortname = e.name}
+        end
+      else
         local name = e.name
         if e.kind == 'spell' then
             local spell = res.spells[e.id]
@@ -975,8 +1002,12 @@ function build_model()
             }
         end
         active[name] = true
+      end
     end
     table.sort(rows, SORTS[settings.sort] or SORTS.time)
+    -- resisted spells after the debuffs, A to Z
+    table.sort(resisted, function(a, b) return a.sortname < b.sortname end)
+    for _, r in ipairs(resisted) do rows[#rows + 1] = r end
 
     -- Spells this kind of mob is immune to, after the debuffs (not ones that are on it now)
     if settings.immune then
@@ -987,7 +1018,7 @@ function build_model()
         end
         table.sort(names)
         for _, spell in ipairs(names) do
-            rows[#rows + 1] = {name = spell, immune = true, seq = math.huge}
+            rows[#rows + 1] = {name = spell, immune = true, tag = 'immune', seq = math.huge}
         end
     end
     return {title = target.name, id = target.id, rows = rows}
@@ -1006,8 +1037,8 @@ local function update_text(model)
     for _, r in ipairs(model.rows) do
         local c = r.mine and get_color(player_id) or rgb_text(settings.colors.others)
         if r.flash == 'on' then c = '255,140,140' elseif r.flash == 'off' then c = '127,127,127' end
-        if r.immune then
-            lines[#lines + 1] = fmt('\\cs(127,127,127)%s: immune\\cr', r.name)
+        if r.tag then
+            lines[#lines + 1] = fmt('\\cs(127,127,127)%s: %s\\cr', r.name, r.tag)
         elseif settings.timers and r.over then
             lines[#lines + 1] = fmt('\\cs(127,127,127)%s: +%s\\cr', r.name, fmt_time(r.over))
         elseif settings.timers and r.remains and r.remains > 0 then
@@ -1229,6 +1260,7 @@ local function help()
         {'learned clear [<spell>|<character>]', 'Forget yours (all, or one spell), or a caster\'s'},
         {'learn [on|off] | learn others [on|off]', 'Learn real durations from "wears off" / for other people too'},
         {'share [on|off]', 'Share times with your other characters on this PC'},
+        {'resists [on|off]', 'Show resisted debuff spells on the target, with a count: Jettatura (2) (on)'},
         {'immune [on|off|clear [all]]', 'Show immunities / forget the target\'s (or every mob\'s)'},
         {'interval <value>', 'Refresh interval in seconds (default 0.1)'},
         {'show [off] | toggle', 'Turn the window on (or off), or flip it'},
@@ -1365,6 +1397,10 @@ windower.register_event('addon command', function(command1, command2, ...)
             if #others > 0 then log('Also learned for: ' .. table.concat(others, ', ') .. ' (//ail learned <name>)') end
         end
         return
+    elseif command1 == 'resists' or command1 == 'resist' then
+        settings.resists = on_off(command2, settings.resists)
+        log('Resisted spells ' .. (settings.resists and 'shown, with how many times: Jettatura (2).' or 'hidden.'))
+        settings:save()
     elseif command1 == 'immune' then
         if command2 == 'clear' then
             local all = args[1] and args[1]:lower() == 'all'

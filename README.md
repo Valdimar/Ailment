@@ -6,7 +6,7 @@ window style, the text is in the game's fonts, and each timer has an HP/MP-style
 bugs found in Debuffed 1.0.0.4 are fixed (list below). Besides spells, it also tracks the debuffs
 from job abilities, steps and weapon skills (Angon, Box Step, Armor Break and so on).
 
-**Author:** Valdimar @ Phoenix, from Debuffed by Xathe (Asura)  **Version:** 2.9 (test version)
+**Author:** Valdimar @ Phoenix, from Debuffed by Xathe (Asura)  **Version:** 2.10 (test version)
 **Commands:** `//ail`, `//ailment`  **GitHub:** [github.com/Valdimar/Ailment](https://github.com/Valdimar/Ailment)
 
 > Status: untested in game. The window was checked against nui's command format and run
@@ -42,6 +42,9 @@ from job abilities, steps and weapon skills (Angon, Box Step, Armor Break and so
   says landed, on mobs only. It has no timer until its first "wears off" teaches one.
 - **Spells with no known duration** (Silence in the resources, for one) show without a timer or
   gauge.
+- **Resists:** a debuff spell the mob resisted is listed after the debuffs, greyed, with how many
+  times so far and `resisted` on the right: `Jettatura (2)`. It goes when that spell lands, or with
+  the mob. `//ail resists off` hides them.
 - **Immunities:** spells the mob is immune to are listed after the debuffs, greyed, with
   `immune` on the right (see below).
 - **Corsair shots** tag the debuffs they boost, keeping the spell and its timer: `Dia III +Light Shot`,
@@ -49,7 +52,8 @@ from job abilities, steps and weapon skills (Angon, Box Step, Armor Break and so
   Defense / Attack Down and +1 damage per tick); the elemental shots (Burn, Frost, Choke, Rasp, Shock,
   Drown, and Slow for Earth Shot; Blind for Dark Shot) after two. A shot that fails still boosts (as
   BG Wiki says); only "no effect" doesn't.
-- **Steps** show their level (`Box Step lv.3`) on one row that grows with each step.
+- **Steps** show their level (`Box Step lv.3`) on one row that grows with each step. A step first
+  seen at a higher level (Ailment loaded mid-fight) gets the time that many steps make.
 - **Order:** soonest to wear off first (`//ail sort time`, the default), A to Z (`name`), or as cast
   (`cast`).
 - **Which mob:** your target (`//ail target t`, the default), your battle target (`bt`), or your
@@ -356,6 +360,7 @@ PREMAforge) can run at the same time.
 | `learned clear [<spell>\|<character>]` | Forget yours (all, or one spell), or all of a caster's |
 | `learn [on\|off]` / `learn others [on\|off]` | Learn real durations (on by default) / for other people's debuffs too (on) |
 | `share [on\|off]` | Share times, learned times and immunities with your other characters on this PC (on) |
+| `resists [on\|off]` | Show resisted debuff spells on the target, with a count: `Jettatura (2)` (on) |
 | `immune` / `immune clear [all]` / `immune on\|off` | Immunities known for your target / forget them (or every mob's) / show or hide them |
 | `test [on\|off]` | Show the window for a fake mob with sample debuffs, to place and size it without a fight (stops by itself after 10 minutes) |
 | `interval <seconds>` | How often the window refreshes (default 0.1) |
@@ -392,7 +397,7 @@ dragging grabs the window in the wrong place, try `//ail mouse ui`.
 ## Settings
 
 `data/settings.xml` keeps all of Debuffed's settings and adds `sort`, `target`, `abilities`,
-`weaponskills`, `learn`, `learn_others`, `share`, `immune`, `flash`, `overtime`, `stunguess`, and a `<nui>` block:
+`weaponskills`, `learn`, `learn_others`, `share`, `resists`, `immune`, `flash`, `overtime`, `stunguess`, and a `<nui>` block:
 `ui`, `visible`, `always`, `dock`, `dock_snap`, `dock_gap`, `locked`, `scale`, `size`, `crisp`, `width`, `spacing`, `bars`, `empty`,
 `hide_in_cutscene`, `hide_in_menus`, `hide_in_mog_house`, `mouse` and `pos` (`-1` means "where the text box is").
 
@@ -440,6 +445,9 @@ dragging grabs the window in the wrong place, try `//ail mouse ui`.
 
 ## Version history
 
+- **2.10** - Resisted debuff spells are listed greyed with a count, `Jettatura (2)`, until one lands
+  (`//ail resists`). Fix (Dynamis log): a step first seen at level 5 showed 1:00; it now gets the time five steps
+  make (2:00).
 - **2.9** - Fix: the window stayed up while zoning (into the Mog House, for one): Windower keeps the old player
   while the next zone loads. Zoning now starts at the zone-out packets and ends once your character is in the new
   zone. Also hides in the Mog House (`//ail moghouse`), since there's nothing to track there.

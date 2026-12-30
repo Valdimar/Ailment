@@ -350,8 +350,8 @@ local function build(model)
     local w = max(n.width, PAD * 2 + title_w(title) + TITLE_ROOM)
     for _, r in ipairs(rows) do
         local tw = 0
-        if r.immune then
-            tw = text_w('immune')
+        if r.tag then
+            tw = text_w(r.tag)
         elseif s.timers and r.remains then
             tw = text_w((s.overtime and '+' or '') .. fmt_time(math.max(r.duration or 0, r.remains or 0, r.over or 0)))
         end
@@ -392,9 +392,9 @@ local function build(model)
         local expired = r.remains and r.remains <= 0
         -- flashing in its last seconds: bright red, then dim, four times a second
         local flash = r.flash == 'on' and COL.soon or (r.flash == 'off' and COL.expired) or nil
-        if r.immune then
+        if r.tag then         -- immune / resisted: greyed, the word on the right
             b:text(left, cy, name, COL.expired)
-            b:text(right - text_w('immune'), cy, 'immune', COL.expired)
+            b:text(right - text_w(r.tag), cy, r.tag, COL.expired)
         else
             b:text(left, cy, name, flash or (expired and COL.expired) or r.color)
         end
