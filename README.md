@@ -6,7 +6,7 @@ window style, the text is in the game's fonts, and each timer has an HP/MP-style
 bugs found in Debuffed 1.0.0.4 are fixed (list below). Besides spells, it also tracks the debuffs
 from job abilities, steps and weapon skills (Angon, Box Step, Armor Break and so on).
 
-**Author:** Valdimar @ Phoenix, from Debuffed by Xathe (Asura)  **Version:** 2.10 (test version)
+**Author:** Valdimar @ Phoenix, from Debuffed by Xathe (Asura)  **Version:** 2.11 (test version)
 **Commands:** `//ail`, `//ailment`  **GitHub:** [github.com/Valdimar/Ailment](https://github.com/Valdimar/Ailment)
 
 > Status: untested in game. The window was checked against nui's command format and run
@@ -445,6 +445,9 @@ dragging grabs the window in the wrong place, try `//ail mouse ui`.
 
 ## Version history
 
+- **2.11** - Fix: a long mob name ran off the left of the frame ("Slaughterous Scorpion"). The game's window draws
+  its title ending near the right edge, and the window wasn't made wide enough for that; now a title always starts
+  at least 24 px in from the left edge.
 - **2.10** - Resisted debuff spells are listed greyed with a count, `Jettatura (2)`, until one lands
   (`//ail resists`). Fix (Dynamis log): a step first seen at level 5 showed 1:00; it now gets the time five steps
   make (2:00).

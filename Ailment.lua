@@ -31,7 +31,7 @@ Valdimar @ Phoenix (see README.md). The licence above is Debuffed's and still ap
 
 _addon.name = 'Ailment'
 _addon.author = 'Valdimar (Phoenix), from Debuffed by Xathe (Asura)'
-_addon.version = '2.10'
+_addon.version = '2.11'
 _addon.commands = {'ail','ailment'}
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)

@@ -22,7 +22,11 @@ local TOP = 18       -- frame top edge to the first row (room for the title)
 local BOTTOM = 8
 local GAP = 14       -- between a name and its timer
 local GAUGE_H = 5
-local TITLE_ROOM = 24 -- the frame's corners either side of the title
+-- nui draws the frame's title the game's way, ending 47 px left of the right edge (ui.cpp). So the
+-- window must be at least TITLE_LEFT + title + TITLE_END wide, or a long name starts at (or past)
+-- the left edge (Valdimar's "Slaughterous Scorpion" screenshot, 2.10: width was title + 44).
+local TITLE_END = 47   -- right edge to the title's end
+local TITLE_LEFT = 24  -- left edge to the title's start at the least: clear of the frame's corner
 local LAYER = 1
 
 local COL = {
@@ -347,7 +351,7 @@ local function build(model)
     -- room is measured at its full duration (the widest it gets, 12:00 for Full Break), so the
     -- window doesn't change width as timers count down.
     local title = ascii(model.title):sub(1, 32)
-    local w = max(n.width, PAD * 2 + title_w(title) + TITLE_ROOM)
+    local w = max(n.width, TITLE_LEFT + title_w(title) + TITLE_END)
     for _, r in ipairs(rows) do
         local tw = 0
         if r.tag then
